@@ -9,8 +9,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: mvn -B package
+      - run: |
+          find . -type f -not -path './.git/*'
+          cd "$(dirname "$(find . -name pom.xml | head -n 1)")"
+          mvn -B package
       - uses: actions/upload-artifact@v6
         with:
           name: Logowanie
-          path: target/*.jar
+          path: '**/target/*.jar'
