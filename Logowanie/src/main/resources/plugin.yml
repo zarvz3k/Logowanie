@@ -1,0 +1,9 @@
+name: Logowanie
+version: '1.0'
+main: pl.logowanie.Logowanie
+api-version: '1.21'
+commands:
+  register:
+    description: Rejestracja - /register haslo
+  login:
+    description: Logowanie - /login haslo
