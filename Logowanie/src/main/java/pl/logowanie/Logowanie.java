@@ -49,9 +49,17 @@ public class Logowanie extends JavaPlugin implements Listener {
     private void zablokuj(Player p) {
         UUID id = p.getUniqueId();
         niezalogowani.add(id);
-        p.sendMessage(konta.containsKey(nick(p))
-                ? "§eZaloguj sie: /login haslo"
-                : "§eZarejestruj sie: /register haslo");
+        if (konta.containsKey(nick(p))) {
+            p.sendMessage("§eZaloguj sie: /login haslo");
+        } else {
+            p.sendMessage(kolor("&fZarejestruj się:  &e/register hasło"));
+            p.sendMessage(kolor("&fHasło musi mieć: &e14-32 znaki, wielką literę, małą literę, cyfrę, znak specjalny (np: ! @ ?)"));
+        }
+    }
+
+    // zamienia & na znak koloru, np. &e -> zolty
+    private static String kolor(String tekst) {
+        return tekst.replace('&', '§');
     }
 
     @EventHandler
