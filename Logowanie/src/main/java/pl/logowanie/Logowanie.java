@@ -78,42 +78,60 @@ public class Logowanie extends JavaPlugin implements Listener {
     }
 
     // Komendy obslugujemy tutaj i anulujemy zdarzenie, zeby haslo nie trafilo do logow serwera
-@EventHandler(priority = EventPriority.LOWEST)
-public void onCommand(PlayerCommandPreprocessEvent e) {
-    Player p = e.getPlayer();
-    String[] a = e.getMessage().trim().split("\\s+");
-    String cmd = a[0].toLowerCase(Locale.ROOT).replace("logowanie:", "");
-    boolean rejestracja = cmd.equals("/register");
-    if (!rejestracja && !cmd.equals("/login")) {
-        if (niezalogowani.contains(p.getUniqueId())) e.setCancelled(true);
-        return;
-    }
-    e.setCancelled(true);
-    if (!niezalogowani.contains(p.getUniqueId())) {
-        p.sendMessage("§aJuz jestes zalogowany.");
-        return;
-    }
-    if (a.length != 2) {
-        p.sendMessage("§cUzycie: " + cmd + " haslo (bez spacji)");
-        return;
-    }
-    String zapis = konta.get(nick(p));
-    if (rejestracja) {
-        if (zapis != null) { p.sendMessage("§cMasz juz konto. Wpisz /login haslo"); return; }
-        if (a[1].length() < 4) { p.sendMessage("§cHaslo musi miec min. 4 znaki."); return; }
-        konta.put(nick(p), a[1]);
-        zapisz();
-    } else {
-        if (zapis == null) { p.sendMessage("§cNajpierw wpisz /register haslo"); return; }
-        if (!zapis.equals(a[1])) {
-            if (bledy.merge(p.getUniqueId(), 1, Integer::sum) >= 3) p.kickPlayer("3 razy zle haslo.");
-            else p.sendMessage("§cZle haslo!");
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onCommand(PlayerCommandPreprocessEvent e) {
+        Player p = e.getPlayer();
+        String[] a = e.getMessage().trim().split("\\s+");
+        String cmd = a[0].toLowerCase(Locale.ROOT).replace("logowanie:", "");
+        boolean rejestracja = cmd.equals("/register");
+        if (!rejestracja && !cmd.equals("/login")) {
+            if (niezalogowani.contains(p.getUniqueId())) e.setCancelled(true);
             return;
         }
+        e.setCancelled(true);
+        if (!niezalogowani.contains(p.getUniqueId())) {
+            p.sendMessage("§aJuz jestes zalogowany.");
+            return;
+        }
+        if (a.length != 2) {
+            p.sendMessage("§cUzycie: " + cmd + " haslo (bez spacji)");
+            return;
+        }
+        String zapis = konta.get(nick(p));
+        if (rejestracja) {
+            if (zapis != null) { p.sendMessage("§cMasz juz konto. Wpisz /login haslo"); return; }
+            String blad = sprawdzHaslo(a[1]);
+            if (blad != null) { p.sendMessage("§c" + blad); return; }
+            konta.put(nick(p), a[1]);
+            zapisz();
+        } else {
+            if (zapis == null) { p.sendMessage("§cNajpierw wpisz /register haslo"); return; }
+            if (!zapis.equals(a[1])) {
+                if (bledy.merge(p.getUniqueId(), 1, Integer::sum) >= 3) p.kickPlayer("3 razy zle haslo.");
+                else p.sendMessage("§cZle haslo!");
+                return;
+            }
+        }
+        niezalogowani.remove(p.getUniqueId());
+        p.sendMessage(rejestracja ? "§aZarejestrowano i zalogowano!" : "§aZalogowano!");
     }
-    niezalogowani.remove(p.getUniqueId());
-    p.sendMessage(rejestracja ? "§aZarejestrowano i zalogowano!" : "§aZalogowano!");
-}   
+
+    // Wymagania: 14-32 znaki, duza litera, mala litera, cyfra, znak specjalny (np. ! @ ?)
+    private static String sprawdzHaslo(String h) {
+        if (h.length() < 14 || h.length() > 32) return "Haslo musi miec od 14 do 32 znakow.";
+        boolean duza = false, mala = false, cyfra = false, specjalny = false;
+        for (char c : h.toCharArray()) {
+            if (Character.isUpperCase(c)) duza = true;
+            else if (Character.isLowerCase(c)) mala = true;
+            else if (Character.isDigit(c)) cyfra = true;
+            else if (!Character.isLetterOrDigit(c)) specjalny = true;
+        }
+        if (!duza) return "Haslo musi miec wielka litere.";
+        if (!mala) return "Haslo musi miec mala litere.";
+        if (!cyfra) return "Haslo musi miec cyfre.";
+        if (!specjalny) return "Haslo musi miec znak specjalny, np. ! @ ?";
+        return null;
+    }
 
     private static String hash(String haslo, byte[] sol) {
         try {
